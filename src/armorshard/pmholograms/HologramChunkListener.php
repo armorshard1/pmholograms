@@ -12,7 +12,7 @@ use pocketmine\world\format\Chunk;
 /**
  * @internal
  */
-readonly class HologramChunkListener implements ChunkListener {
+final readonly class HologramChunkListener implements ChunkListener {
 	/**
 	 * @param Closure(int, int, Chunk) : void $onChunkLoadedCallback
 	 * @param Closure(int, int, Chunk) : void $onChunkUnoadedCallback
