@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace armorshard\pmholograms;
 
 use pocketmine\entity\Location;
-use pocketmine\event\world\WorldLoadEvent;
-use pocketmine\event\world\WorldUnloadEvent;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
 use pocketmine\utils\TextFormat;
