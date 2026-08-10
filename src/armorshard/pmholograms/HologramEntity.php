@@ -8,6 +8,7 @@ use pocketmine\block\VanillaBlocks;
 use pocketmine\entity\Entity;
 use pocketmine\entity\EntitySizeInfo;
 use pocketmine\entity\Location;
+use pocketmine\entity\NeverSavedWithChunkEntity;
 use pocketmine\event\entity\EntityDamageEvent;
 use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\network\mcpe\convert\TypeConverter;
@@ -19,7 +20,7 @@ use pocketmine\player\Player;
 /**
  * @internal
  */
-final class HologramEntity extends Entity {
+final class HologramEntity extends Entity implements NeverSavedWithChunkEntity {
 	/**
 	 * @param array<string, mixed> $playerSet
 	 */
