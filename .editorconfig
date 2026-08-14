@@ -5,13 +5,10 @@ end_of_line = lf
 insert_final_newline = true
 charset = utf-8
 
-[*.php]
-indent_style = tab
-
 [*.yml]
 indent_size = 2
 indent_style = space
 
-[*.{json,neon}]
+[*.{neon.dist,php,json}]
 indent_size = 4
 indent_style = space

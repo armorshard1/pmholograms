@@ -6,5 +6,4 @@ namespace armorshard\pmholograms;
 
 use Exception;
 
-class HologramsException extends Exception {
-}
+class HologramsException extends Exception {}
