@@ -9,6 +9,6 @@ charset = utf-8
 indent_size = 2
 indent_style = space
 
-[*.{neon.dist,php,json}]
+[*.{neon,neon.dist,php,json}]
 indent_size = 4
 indent_style = space

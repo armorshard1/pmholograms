@@ -17,7 +17,10 @@ final readonly class HologramChunkListener implements ChunkListener {
      * @param Closure(int, int, Chunk) : void $onChunkLoadedCallback
      * @param Closure(int, int, Chunk) : void $onChunkUnoadedCallback
      */
-    public function __construct(private Closure $onChunkLoadedCallback, private Closure $onChunkUnoadedCallback) {}
+    public function __construct(
+        private Closure $onChunkLoadedCallback,
+        private Closure $onChunkUnoadedCallback,
+    ) {}
 
     public function onChunkLoaded(int $chunkX, int $chunkZ, Chunk $chunk): void {
         ($this->onChunkLoadedCallback)($chunkX, $chunkZ, $chunk);

@@ -22,13 +22,15 @@ use pocketmine\player\Player;
  */
 final class HologramEntity extends Entity implements NeverSavedWithChunkEntity {
     /**
-     * @param array<string, mixed> $playerSet
+     * @param array<string, mixed> $usernames
+     * @param array<string, mixed> $uuids
      */
     public function __construct(
         Location $location,
-        private readonly int $page,
+        private int $page,
         private HologramVisibility $visibility,
-        private array $playerSet,
+        private array $usernames,
+        private array $uuids,
         private readonly PageViewerMap $viewMap,
     ) {
         parent::__construct($location);
@@ -44,11 +46,26 @@ final class HologramEntity extends Entity implements NeverSavedWithChunkEntity {
         $this->setNameTagAlwaysVisible(true);
     }
 
+    public function getPageIndex(): int {
+        return $this->page;
+    }
+
+    public function setPageIndex(int $i): void {
+        $this->page = $i;
+    }
+
     public function spawnTo(Player $player): void {
         $name = $player->getName();
-        if ($this->visibility === HologramVisibility::BlockList && !isset($this->playerSet[$name]) && $this->viewMap->get($name) === $this->page) {
-            parent::spawnTo($player);
-        } elseif ($this->visibility === HologramVisibility::AllowList && isset($this->playerSet[$name]) && $this->viewMap->get($name) === $this->page) {
+        $uuid = $player->getUniqueId();
+        $rawUuid = $uuid->getBytes();
+
+        if (
+            $this->viewMap->get($uuid) === $this->page
+            && match ($this->visibility) {
+                HologramVisibility::BlockList => !isset($this->usernames[$name], $this->uuids[$rawUuid]),
+                HologramVisibility::AllowList => isset($this->usernames[$name]) || isset($this->uuids[$rawUuid]),
+            }
+        ) {
             parent::spawnTo($player);
         }
     }
@@ -58,7 +75,7 @@ final class HologramEntity extends Entity implements NeverSavedWithChunkEntity {
     }
 
     protected function getInitialDragMultiplier(): float {
-        return 0.5;
+        return 0.0;
     }
 
     protected function getInitialGravity(): float {
@@ -80,7 +97,12 @@ final class HologramEntity extends Entity implements NeverSavedWithChunkEntity {
     protected function syncNetworkData(EntityMetadataCollection $properties): void {
         parent::syncNetworkData($properties);
 
-        $properties->setInt(EntityMetadataProperties::VARIANT, TypeConverter::getInstance()->getBlockTranslator()->internalIdToNetworkId(VanillaBlocks::AIR()->getStateId()));
+        $properties->setInt(
+            EntityMetadataProperties::VARIANT,
+            TypeConverter::getInstance()
+                ->getBlockTranslator()
+                ->internalIdToNetworkId(VanillaBlocks::AIR()->getStateId()),
+        );
     }
 
     public function attack(EntityDamageEvent $source): void {

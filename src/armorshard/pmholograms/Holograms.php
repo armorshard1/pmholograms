@@ -14,74 +14,87 @@ use pocketmine\event\world\WorldUnloadEvent;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
+use Ramsey\Uuid\UuidInterface;
 
-use function array_search;
-use function is_string;
+use function spl_object_id;
+use function sprintf;
 
 final class Holograms {
-    /** @var array<string, Hologram> */
+    /** @var array<int, Hologram> */
     private static array $holograms = [];
     private static ?PluginBase $plugin = null;
 
+    /**
+     * Initialize pmholograms.
+     * @throws LogicException If pmholograms was already initialized.
+     */
     public static function init(PluginBase $plugin): void {
         if (self::$plugin !== null) {
-            throw new LogicException("Virion was already initialized");
+            throw new LogicException('pmholograms was already initialized');
         }
         self::$plugin = $plugin;
-        $plugin->getServer()->getPluginManager()->registerEvent(WorldLoadEvent::class, self::onWorldLoad(...), EventPriority::MONITOR, $plugin);
-        $plugin->getServer()->getPluginManager()->registerEvent(WorldUnloadEvent::class, self::onWorldUnload(...), EventPriority::MONITOR, $plugin);
-        $plugin->getServer()->getPluginManager()->registerEvent(EntityDamageEvent::class, self::onDamage(...), EventPriority::MONITOR, $plugin, true);
+        $pm = $plugin->getServer()->getPluginManager();
+        $pm->registerEvent(WorldLoadEvent::class, self::onWorldLoad(...), EventPriority::MONITOR, $plugin);
+        $pm->registerEvent(WorldUnloadEvent::class, self::onWorldUnload(...), EventPriority::MONITOR, $plugin);
+        $pm->registerEvent(EntityDamageEvent::class, self::onDamage(...), EventPriority::MONITOR, $plugin, true);
     }
 
     /**
-     * Create and spawn a hologram
-     * @param list<HologramPage>   $pages
-     * @param array<string|Player> $playerList
+     * Create and spawn a hologram.
+     * @param iterable<HologramPage> $pages
+     * @param Vector3 $pos
+     * @param string $worldName
+     * @param HologramVisibility $visibility See {@see HologramVisibility}.
+     * @param iterable<string|UuidInterface|Player> $playerList A list of usernames, {@see UuidInterface} or
+     * {@see Player} objects. The list identifies all users to which the hologram will be shown (or not shown).
+     * When a Player object is passed, its UUID is used automatically. A string is treated as a username.
+     * @return Hologram The new hologram object.
      */
-    public static function createHologram(string $id, array $pages, Vector3 $pos, string $worldName, HologramVisibility $visibility, array $playerList): Hologram {
-        if (self::$plugin === null) {
-            throw new LogicException("Cannot call creatHologram before calling init");
+    public static function createHologram(
+        iterable $pages,
+        Vector3 $pos,
+        string $worldName,
+        HologramVisibility $visibility,
+        iterable $playerList,
+    ): Hologram {
+        $plugin = self::ensureInit();
+        $usernames = [];
+        $uuids = [];
+        foreach ($playerList as $val) {
+            match (true) {
+                $val instanceof Player => $uuids[$val->getUniqueId()->getBytes()] = true,
+                $val instanceof UuidInterface => $uuids[$val->getBytes()] = true,
+                default => $usernames[$val] = true,
+            };
         }
-        $playerSet = [];
-        foreach ($playerList as $p) {
-            $isPlayer = $p instanceof Player;
-            if (!is_string($p) && !$isPlayer) {
-                throw new InvalidArgumentException();
-            }
-            $playerSet[$isPlayer ? $p->getName() : $p] = true;
-        }
-        if (isset(self::$holograms[$id])) {
-            throw new HologramsException("Hologram with id `$id` already exists");
-        }
-        $h = new Hologram($id, $pages, self::$plugin->getServer()->getWorldManager(), $pos, $worldName, $visibility, $playerSet);
-        self::$holograms[$id] = $h;
+        $h = new Hologram(
+            $pages,
+            $plugin->getServer()->getWorldManager(),
+            $pos,
+            $worldName,
+            $visibility,
+            $usernames,
+            $uuids,
+        );
+        self::$holograms[spl_object_id($h)] = $h;
         return $h;
     }
 
-    public static function getHologramById(string $id): ?Hologram {
-        return self::$holograms[$id] ?? null;
-    }
-
     /**
-     * Destroy the given hologram
+     * Destroy the given hologram.
+     * @throws InvalidArgumentException When the given Hologram is not known to this class.
+     * This usually means that it was created with new Hologram(), which is
+     * unsupported. Use Holograms::createHologram() instead.
+     * @throws LogicException If the pmholograms is not initialized.
      */
     public static function deleteHologram(Hologram $hologram): void {
-        $hologram->close();
-        $k = array_search($hologram, self::$holograms, true);
-        if ($k !== false) {
-            unset(self::$holograms[$k]);
+        self::ensureInit();
+        $id = spl_object_id($hologram);
+        if (!isset(self::$holograms[$id])) {
+            throw new InvalidArgumentException(sprintf('Untracked hologram with id %d', $id));
         }
-    }
-
-    /**
-     * Destroy the hologram with the given id, if any
-     */
-    public static function deleteHologramById(string $id): void {
-        $h = self::getHologramById($id);
-        if ($h !== null) {
-            $h->close();
-            unset(self::$holograms[$id]);
-        }
+        $hologram->delete();
+        unset(self::$holograms[$id]);
     }
 
     private static function onWorldLoad(WorldLoadEvent $event): void {
@@ -97,15 +110,15 @@ final class Holograms {
     }
 
     private static function onDamage(EntityDamageEvent $event): void {
-        if (!($event instanceof EntityDamageByEntityEvent)) {
+        if (!$event instanceof EntityDamageByEntityEvent) {
             return;
         }
         $entity = $event->getEntity();
-        if (!($entity instanceof HologramEntity)) {
+        if (!$entity instanceof HologramEntity) {
             return;
         }
         $damager = $event->getDamager();
-        if (!($damager instanceof Player)) {
+        if (!$damager instanceof Player) {
             return;
         }
         foreach (self::$holograms as $hologram) {
@@ -113,7 +126,16 @@ final class Holograms {
         }
     }
 
+    private static function ensureInit(): PluginBase {
+        if (self::$plugin === null) {
+            throw new LogicException(
+                'pmholograms has to be initialized with Holograms::init() before calling any other methods',
+            );
+        }
+        return self::$plugin;
+    }
+
     private function __construct() {
-        throw new LogicException("Cannot construct Holograms class");
+        throw new LogicException('Cannot construct Holograms class');
     }
 }
