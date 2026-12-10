@@ -201,6 +201,8 @@ final class Hologram {
         foreach ($this->viewMap->getViewers() as $uuid => $viewing) {
             if ($viewing === $index) {
                 $this->viewMap->set(Uuid::fromBytes($uuid), $newViewing);
+            } elseif ($viewing > $index) {
+                $this->viewMap->set(Uuid::fromBytes($uuid), $viewing - 1);
             }
         }
         foreach ($this->entities as $entity) {
