@@ -62,7 +62,7 @@ final class HologramEntity extends Entity implements NeverSavedWithChunkEntity {
         if (
             $this->viewMap->get($uuid) === $this->page
             && match ($this->visibility) {
-                HologramVisibility::BlockList => !isset($this->usernames[$name], $this->uuids[$rawUuid]),
+                HologramVisibility::BlockList => !isset($this->usernames[$name]) && !isset($this->uuids[$rawUuid]),
                 HologramVisibility::AllowList => isset($this->usernames[$name]) || isset($this->uuids[$rawUuid]),
             }
         ) {
