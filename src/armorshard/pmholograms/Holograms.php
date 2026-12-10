@@ -16,8 +16,11 @@ use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use Ramsey\Uuid\UuidInterface;
 
+use function get_debug_type;
+use function is_string;
 use function spl_object_id;
 use function sprintf;
+use function strtolower;
 
 final class Holograms {
     /** @var array<int, Hologram> */
@@ -48,7 +51,10 @@ final class Holograms {
      * @param iterable<string|UuidInterface|Player> $playerList A list of usernames, {@see UuidInterface} or
      * {@see Player} objects. The list identifies all users to which the hologram will be shown (or not shown).
      * When a Player object is passed, its UUID is used automatically. A string is treated as a username.
+     * Strings must be valid usernames as defined by PocketMine. See {@see Player::isValidUserName}.
      * @return Hologram The new hologram object.
+     * @throws InvalidArgumentException if $playerList contains a value that is not a valid string,
+     * {@see UuidInterface} or {@see Player}.
      */
     public static function createHologram(
         iterable $pages,
@@ -64,7 +70,13 @@ final class Holograms {
             match (true) {
                 $val instanceof Player => $uuids[$val->getUniqueId()->getBytes()] = true,
                 $val instanceof UuidInterface => $uuids[$val->getBytes()] = true,
-                default => $usernames[$val] = true,
+                is_string($val) => Player::isValidUserName($val) //@phpstan-ignore-line function.alreadyNarrowedType
+                    ? ($usernames[strtolower($val)] = true)
+                    : throw new InvalidArgumentException(sprintf('Invalid username "%s" in $playerList', $val)),
+                default => throw new InvalidArgumentException(sprintf(
+                    'Invalid type "%s" for element of $playerList',
+                    get_debug_type($val),
+                )),
             };
         }
         $h = new Hologram(

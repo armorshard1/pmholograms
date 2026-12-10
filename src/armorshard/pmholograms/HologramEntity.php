@@ -17,6 +17,8 @@ use pocketmine\network\mcpe\protocol\types\entity\EntityMetadataCollection;
 use pocketmine\network\mcpe\protocol\types\entity\EntityMetadataProperties;
 use pocketmine\player\Player;
 
+use function strtolower;
+
 /**
  * @internal
  */
@@ -55,15 +57,15 @@ final class HologramEntity extends Entity implements NeverSavedWithChunkEntity {
     }
 
     public function spawnTo(Player $player): void {
-        $name = $player->getName();
+        $iname = strtolower($player->getName());
         $uuid = $player->getUniqueId();
         $rawUuid = $uuid->getBytes();
 
         if (
             $this->viewMap->get($uuid) === $this->page
             && match ($this->visibility) {
-                HologramVisibility::BlockList => !isset($this->usernames[$name]) && !isset($this->uuids[$rawUuid]),
-                HologramVisibility::AllowList => isset($this->usernames[$name]) || isset($this->uuids[$rawUuid]),
+                HologramVisibility::BlockList => !isset($this->usernames[$iname]) && !isset($this->uuids[$rawUuid]),
+                HologramVisibility::AllowList => isset($this->usernames[$iname]) || isset($this->uuids[$rawUuid]),
             }
         ) {
             parent::spawnTo($player);

@@ -41,7 +41,7 @@ final class Hologram {
      * @internal
      * Do not use in plugins. Use Holograms::createHologram() instead
      * @param iterable<HologramPage>   $pages
-     * @param array<string, mixed> $usernames
+     * @param array<string, mixed> $usernames Lowercase usernames.
      * @param array<string, mixed> $uuids
      */
     public function __construct(
