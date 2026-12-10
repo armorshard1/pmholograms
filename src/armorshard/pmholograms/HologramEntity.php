@@ -57,19 +57,18 @@ final class HologramEntity extends Entity implements NeverSavedWithChunkEntity {
     }
 
     public function spawnTo(Player $player): void {
-        $iname = strtolower($player->getName());
         $uuid = $player->getUniqueId();
-        $rawUuid = $uuid->getBytes();
-
-        if (
-            $this->viewMap->get($uuid) === $this->page
-            && match ($this->visibility) {
-                HologramVisibility::BlockList => !isset($this->usernames[$iname]) && !isset($this->uuids[$rawUuid]),
-                HologramVisibility::AllowList => isset($this->usernames[$iname]) || isset($this->uuids[$rawUuid]),
-            }
-        ) {
+        if ($this->viewMap->get($uuid) === $this->page && $this->canView($player->getName(), $uuid->getBytes())) {
             parent::spawnTo($player);
         }
+    }
+
+    private function canView(string $name, string $rawUuid): bool {
+        $name = strtolower($name);
+        return match ($this->visibility) {
+            HologramVisibility::BlockList => !isset($this->usernames[$name]) && !isset($this->uuids[$rawUuid]),
+            HologramVisibility::AllowList => isset($this->usernames[$name]) || isset($this->uuids[$rawUuid]),
+        };
     }
 
     protected function getInitialSizeInfo(): EntitySizeInfo {
