@@ -44,6 +44,7 @@ final class Holograms {
 
     /**
      * Create and spawn a hologram.
+     *
      * @param iterable<HologramPage> $pages
      * @param Vector3 $pos
      * @param string $worldName
@@ -52,7 +53,9 @@ final class Holograms {
      * {@see Player} objects. The list identifies all users to which the hologram will be shown (or not shown).
      * When a Player object is passed, its UUID is used automatically. A string is treated as a username.
      * Strings must be valid usernames as defined by PocketMine. See {@see Player::isValidUserName}.
+     *
      * @return Hologram The new hologram object.
+     *
      * @throws InvalidArgumentException if $playerList contains a value that is not a valid string,
      * {@see UuidInterface} or {@see Player}.
      */
