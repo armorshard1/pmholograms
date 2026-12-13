@@ -2,7 +2,7 @@
     "name": "armorshard/pmholograms",
     "description": "Floating text virion for PocketMine-MP",
     "type": "library",
-    "version": "4.0.0",
+    "version": "4.0.1",
     "require": {
         "php": "^8.4"
     },
